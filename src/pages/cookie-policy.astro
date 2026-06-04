@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../../site.config';
+---
+
+<BaseLayout
+  title={`Informativa sui Cookie | ${siteConfig.name}`}
+  description={`Informativa dettagliata sull'uso dei cookie sul sito ${siteConfig.domain}.`}
+  canonical="/cookie-policy"
+  noindex={true}
+>
+  <section class="gradient-hero text-white py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <h1 class="text-3xl font-bold mb-2">Cookie Policy</h1>
+      <p class="text-gray-300 text-sm">Informazioni sui cookie utilizzati su questo sito</p>
+    </div>
+  </section>
+
+  <section class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+    <div class="prose max-w-none text-gray-700 space-y-6 text-sm leading-relaxed">
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-2">1. Cosa sono i cookie?</h2>
+        <p>
+          I cookie sono piccoli file di testo che i siti visitati dagli utenti inviano al loro terminale (computer, smartphone, tablet), dove vengono memorizzati per essere poi ritrasmessi agli stessi siti alla visita successiva. I cookie sono usati per differenti finalità: esecuzione di autenticazioni informatiche, monitoraggio di sessioni, memorizzazione di informazioni su specifiche configurazioni riguardanti gli utenti, memorizzazione delle preferenze, ecc.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-2">2. Quali cookie utilizza questo sito?</h2>
+        <p>
+          Questo sito utilizza esclusivamente le seguenti tipologie di cookie:
+        </p>
+        <ul class="list-disc pl-5 space-y-2 mt-2">
+          <li><strong>Cookie tecnici essenziali:</strong> Necessari per il corretto funzionamento del sito e per consentire la navigazione ordinaria.</li>
+          <li><strong>Cookie di terze parti (Affiliazione):</strong> Questo sito partecipa al programma di affiliazione di <strong>Edilnet.it</strong>. Quando si fa clic su un collegamento o su un pulsante di preventivo, viene depositato un cookie di tracciamento sul browser del dispositivo per registrare la provenienza della richiesta. Questi cookie hanno una validità di 90 giorni e servono esclusivamente a calcolare la provvigione del partner affiliato.</li>
+          <li><strong>Cookie analitici di terze parti:</strong> Potrebbero essere utilizzati cookie analitici (come Google Analytics) per raccogliere informazioni statistiche aggregate sul numero di utenti e su come questi visitano il sito.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-2">3. Come disabilitare o gestire i cookie</h2>
+        <p>
+          L'utente può opporsi alla registrazione dei cookie sul proprio dispositivo configurando il browser utilizzato per la navigazione. Se disabiliti i cookie, il sito continuerà a essere navigabile senza limitazioni di contenuto. Di seguito le istruzioni per i browser principali:
+        </p>
+        <ul class="list-disc pl-5 space-y-1 mt-2">
+          <li><a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener nofollow" class="text-accent-600 hover:underline">Google Chrome</a></li>
+          <li><a href="https://support.mozilla.org/it/kb/Attivare%20e%20disattivare%20i%20cookie" target="_blank" rel="noopener nofollow" class="text-accent-600 hover:underline">Mozilla Firefox</a></li>
+          <li><a href="https://support.apple.com/it-it/guide/safari/sfri11471/mac" target="_blank" rel="noopener nofollow" class="text-accent-600 hover:underline">Apple Safari</a></li>
+          <li><a href="https://support.microsoft.com/it-it/windows/eliminare-e-gestire-i-cookie-168dab11-0753-043d-7c16-ede5947fc64d" target="_blank" rel="noopener nofollow" class="text-accent-600 hover:underline">Microsoft Edge</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

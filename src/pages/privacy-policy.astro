@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../../site.config';
+---
+
+<BaseLayout
+  title={`Informativa sulla Privacy & Note Legali | ${siteConfig.name}`}
+  description={`Informativa sulla privacy, note legali e conformità GDPR del sito ${siteConfig.domain}.`}
+  canonical="/privacy-policy"
+  noindex={true}
+>
+  <section class="gradient-hero text-white py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <h1 class="text-3xl font-bold mb-2">Note Legali & Privacy Policy</h1>
+      <p class="text-gray-300 text-sm">Conformità GDPR per prezzo-ristrutturazione-cucina.it</p>
+    </div>
+  </section>
+
+  <section class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+    <div class="prose max-w-none text-gray-700 space-y-6 text-sm leading-relaxed">
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-2">1. Presentazione del sito</h2>
+        <p>
+          Il sito <strong>{siteConfig.domain}</strong> è un portale di informazione indipendente dedicato alla stima dei costi e alla comparazione di prezzi per la ristrutturazione della cucina in Italia.
+          Il servizio mette in contatto gli utenti interessati a ricevere preventivi con imprese edili e ditte locali attraverso la piattaforma di affiliazione Edilnet.it.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-2">2. Proprietà intellettuale</h2>
+        <p>
+          Tutti i contenuti presenti in questo sito (testi, tabelle di prezzo, layout grafico, icone, guide e articoli) sono di proprietà esclusiva di <strong>{siteConfig.name}</strong>, salvo diversa indicazione.
+          Qualsiasi riproduzione, distribuzione, traduzione o modifica dei contenuti senza previa autorizzazione scritta è severamente vietata.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-2">3. Limitazione di responsabilità</h2>
+        <p>
+          Le informazioni e i prezzi indicati su questo sito hanno carattere puramente informativo ed indicativo e non costituiscono un'offerta contrattuale vincolante.
+          {siteConfig.name} non esegue direttamente i lavori edili e non può essere ritenuta responsabile per l'esito dei lavori, la qualità delle prestazioni o qualsiasi controversia che dovesse insorgere tra gli utenti e le ditte selezionate tramite il portale partner Edilnet.it.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-2">4. Trattamento dei dati personali (GDPR)</h2>
+        <p>
+          Questo sito non raccoglie né memorizza direttamente i dati personali identificativi degli utenti. I dati inseriti nel modulo di richiesta preventivo vengono inviati in modo sicuro e trattati direttamente dalla piattaforma partner <strong>Edilnet.it</strong>, in conformità con la loro specifica privacy policy.
+          Puoi consultare l'informativa sul trattamento dei dati personali direttamente sul sito del partner.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-2">5. Contatti</h2>
+        <p>
+          Per qualsiasi domanda relativa a questa informativa o alle note legali, è possibile contattarci tramite la pagina dedicata del nostro sito: <a href="/contatti" class="text-accent-600 hover:underline">Contatti</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

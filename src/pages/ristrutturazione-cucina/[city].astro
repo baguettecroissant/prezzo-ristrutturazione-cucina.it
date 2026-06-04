@@ -1,0 +1,463 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuoteWidget from '../../components/QuoteWidget.astro';
+import PriceTable from '../../components/PriceTable.astro';
+import ProcessSteps from '../../components/ProcessSteps.astro';
+import FAQ from '../../components/FAQ.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { siteConfig } from '../../../site.config';
+import { getAllCities, getNearbyCities } from '../../lib/cities';
+import localContentRaw from '../../data/local-content.json';
+
+const localContent = localContentRaw as Record<string, {
+  intro: string;
+  local_tip: string;
+  history_anecdote: string;
+  faq_local: { q: string; a: string }[];
+  market_data: string;
+  price_breakdown?: string;
+  energy_class_info?: string;
+  local_materials?: string;
+  contractor_guide?: string;
+  timeline_local?: string;
+  external_links: { label: string; url: string; desc: string }[];
+  internal_links: { label: string; url: string }[];
+  water_hardness?: string;
+  housing_stats?: string;
+  regulatory_info?: string;
+  technical_specs?: string;
+  seismic_info?: string;
+}>;
+
+export function getStaticPaths() {
+  const allCities = getAllCities();
+  return allCities.map(city => ({
+    params: { city: city.slug },
+    props: { city },
+  }));
+}
+
+const { city } = Astro.props;
+const nearbyCities = getNearbyCities(city, 8);
+const lc = localContent[city.slug];
+
+const seed = city.slug.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+
+function hash(str) {
+  return str.split('').reduce((a, c, i) => a + c.charCodeAt(0) * (i + 1), 0);
+}
+
+function priceVar(base, seedVal, region, cityName) {
+  let multiplier = 1.0;
+  if (cityName === 'Milano') multiplier = 1.30;
+  else if (cityName === 'Roma') multiplier = 1.20;
+  else if (['Firenze', 'Bologna', 'Venezia'].includes(cityName)) multiplier = 1.15;
+  else {
+    const nord = ['Lombardia', 'Veneto', 'Piemonte', 'Liguria', 'Trentino-Alto Adige', 'Trentino Alto Adige', 'Friuli-Venezia Giulia', 'Friuli Venezia Giulia', "Valle d'Aosta", 'Emilia-Romagna', 'Emilia Romagna'];
+    const centro = ['Toscana', 'Lazio', 'Umbria', 'Marche', 'Abruzzo'];
+    const sud = ['Campania', 'Puglia', 'Molise', 'Basilicata', 'Calabria'];
+    const isole = ['Sicilia', 'Sardegna'];
+    
+    if (nord.includes(region)) multiplier = 1.10;
+    else if (centro.includes(region)) multiplier = 1.00;
+    else if (sud.includes(region)) multiplier = 0.85;
+    else if (isole.includes(region)) multiplier = 0.80;
+  }
+  const variation = 0.93 + (hash(String(seedVal)) % 15) / 100;
+  return Math.round(base * multiplier * variation);
+}
+
+const pMin = priceVar(2000, seed, city.region, city.name);
+const pMax = priceVar(20000, seed, city.region, city.name);
+
+const title = siteConfig.niche.seoTitleTemplate.replace('{city}', city.name);
+const description = siteConfig.niche.metaDescTemplate
+  .replace('{city}', city.name)
+  .replace('{PREZZO_MIN}', pMin.toLocaleString('it-IT'))
+  .replace('{PREZZO_MAX}', pMax.toLocaleString('it-IT'));
+
+// Build FAQ items — 3-5 unique local FAQs + site-wide FAQs
+const localFaqItems = lc?.faq_local
+  ? lc.faq_local.map(f => ({ q: f.q, a: f.a }))
+  : [];
+const faqItems = [
+  ...localFaqItems,
+  ...siteConfig.faq.slice(0, 3).map(f => ({
+    q: f.q.replace('{city}', city.name),
+    a: f.a.replace('{city}', city.name),
+  })),
+];
+
+// OpenStreetMap embed URL
+const osmBbox = `${(city.lng - 0.025).toFixed(4)},${(city.lat - 0.018).toFixed(4)},${(city.lng + 0.025).toFixed(4)},${(city.lat + 0.018).toFixed(4)}`;
+const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${osmBbox}&layer=mapnik&marker=${city.lat},${city.lng}`;
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "name": `${siteConfig.niche.name} a ${city.name}`,
+    "description": description,
+    "areaServed": {
+      "@type": "City",
+      "name": city.name,
+      "postalCode": city.zip,
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": city.lat,
+        "longitude": city.lng
+      }
+    },
+    "provider": { "@type": "LocalBusiness", "name": siteConfig.name, "url": `https://${siteConfig.domain}/ristrutturazione-cucina/${city.slug}` },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": `https://${siteConfig.domain}` },
+      { "@type": "ListItem", "position": 2, "name": "Preventivi Locali", "item": `https://${siteConfig.domain}/annuaire` },
+      { "@type": "ListItem", "position": 3, "name": city.name, "item": `https://${siteConfig.domain}/ristrutturazione-cucina/${city.slug}` },
+    ]
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faqItems.map(f => ({
+      "@type": "Question",
+      "name": f.q.replace('{city}', city.name),
+      "acceptedAnswer": { "@type": "Answer", "text": f.a.replace('{city}', city.name) }
+    }))
+  }
+];
+
+const introVariants = [
+  "Pianificare con cura le fasi del cantiere è essenziale per ottimizzare il budget",
+  "Il 2026 offre importanti opportunità grazie ai bonus edilizi e mobili confermati",
+  "Rinnovare la cucina aumenta la classe energetica e migliora la vivibilità degli spazi",
+  "Affidarsi a ditte ed artigiani referenziati tutela la conformità degli impianti gas ed elettricità",
+  "I costi variano in base alla qualità dei mobili, degli elettrodomestici e dei piani lavoro",
+  "Confrontare più preventivi gratuiti permette di risparmiare fino al 30% sui lavori edili",
+  "La ristrutturazione chiavi in mano è la scelta ideale per evitare ritardi ed imprevisti di cantiere",
+  "Conoscere i prezzi di mercato della propria provincia aiuta a valutare le offerte con criterio"
+];
+
+const introVar = introVariants[seed % introVariants.length];
+
+const introSpintax = `Vuoi ristrutturare la cucina a **${city.name}**? ${introVar}. Le imprese e gli artigiani operanti nella provincia di **${city.deptName}** propongono generalmente preventivi compresi tra **${pMin.toLocaleString('it-IT')}€** e **${pMax.toLocaleString('it-IT')}€** in base al livello dei lavori.`;
+
+const benefits = [
+  `**Aumento del valore** dell'immobile a ${city.name} con una cucina moderna`,
+  `Artigiani ed imprese **selezionate e verificate** in provincia di ${city.deptName}`,
+  `Accesso alle detrazioni fiscali **Bonus Mobili 50% & Bonus Casa** nel 2026`,
+  `Impianti idrico, elettrico e gas certificati a **regola d'arte (DM 37/08)**`,
+  `Progettazione su misura dello spazio: **lineare, con isola o penisola**`,
+  `Preventivi gratuiti e **sopralluogo tecnico senza alcun impegno**`,
+];
+
+const shuffledBenefits = [...benefits].sort((a, b) => {
+  const ha = a.charCodeAt(seed % a.length);
+  const hb = b.charCodeAt(seed % b.length);
+  return ha - hb;
+});
+---
+
+<BaseLayout title={title} description={description} canonical={`/ristrutturazione-cucina/${city.slug}`} jsonLd={jsonLd}>
+  <!-- Hero -->
+  <section class="gradient-hero text-white py-12 md:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[
+        { label: "Preventivi Locali", href: "/annuaire" },
+        { label: city.region, href: `/provincia/${city.deptCode.toLowerCase()}` },
+        { label: city.name, href: `/ristrutturazione-cucina/${city.slug}` },
+      ]} />
+      <div class="grid lg:grid-cols-5 gap-10 items-start mt-6">
+        <div class="lg:col-span-3">
+          <h1 class="text-2xl md:text-4xl font-extrabold leading-tight mb-6">
+            Ristrutturazione cucina a {city.name} — Prezzi & preventivi {city.zip}
+          </h1>
+          <div class="mb-8 space-y-4">
+            <p class="text-gray-200 leading-relaxed text-base" set:html={introSpintax} />
+            {lc && <p class="text-gray-300 leading-relaxed text-sm" set:html={lc.intro.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />}
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3 mb-8">
+            {shuffledBenefits.map((b) => (
+              <div class="flex items-start gap-2 bg-white/5 backdrop-blur-sm rounded-lg px-4 py-3 border border-white/10">
+                <span class="text-green-400 mt-0.5">✓</span>
+                <span class="text-sm text-gray-200" set:html={b.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />
+              </div>
+            ))}
+          </div>
+          <a href="#devis-form" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-lg text-base hover:scale-[1.02]">
+            🍳 Richiedi 4 preventivi gratuiti a {city.name}
+          </a>
+        </div>
+        <div class="lg:col-span-2" id="devis-form">
+          <div class="sticky top-20">
+            <QuoteWidget keyword={`${siteConfig.niche.name} ${city.name}`} city={city.name} />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    {lc && (
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6">
+          🍳 Guida alla ristrutturazione cucina a {city.name} ({city.deptCode})
+        </h2>
+        <div class="prose max-w-none text-gray-600 space-y-4">
+          <div class="bg-brand-50 border-l-4 border-brand-500 p-4 rounded-r-lg my-6">
+            <h3 class="text-brand-900 font-bold text-base mb-2">💡 Consiglio locale — {city.name}</h3>
+            <p class="text-brand-800 text-sm" set:html={lc.local_tip} />
+          </div>
+          <p class="italic text-gray-500 border-l-2 border-gray-200 pl-4">
+            📜 {lc.history_anecdote}
+          </p>
+        </div>
+      </section>
+    )}
+
+    <!-- 💰 Price Breakdown Table -->
+    {lc?.price_breakdown && (
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          💰 Prezzi dettagliati per tipo di intervento — {city.name} ({city.zip})
+        </h2>
+        <p class="text-sm text-gray-500 mb-4">
+          Costi medi indicativi per la ristrutturazione e allestimento della cucina nel comune di <strong>{city.name}</strong> e nella provincia di {city.deptName}. Prezzi aggiornati al 2026, IVA esclusa.
+        </p>
+        <div class="overflow-x-auto" set:html={lc.price_breakdown} />
+      </section>
+    )}
+
+    <!-- 📍 OpenStreetMap Embed -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+      <h2 class="text-xl font-bold text-gray-900 mb-4">
+        📍 Ristrutturazione cucina a {city.name} — Mappa della zona
+      </h2>
+      <p class="text-sm text-gray-500 mb-4">
+        Il nostro servizio di preventivi copre <strong>{city.name}</strong> ({city.zip}) e tutti i comuni limitrofi nella provincia di {city.deptName}. Imprese e artigiani partner operano in un raggio di 15-30 km dal centro di {city.name}.
+      </p>
+      <div class="rounded-xl overflow-hidden border border-gray-200">
+        <iframe
+          src={osmUrl}
+          width="100%"
+          height="320"
+          style="border:0"
+          loading="lazy"
+          title={`Mappa di ${city.name} — zona di intervento per la ristrutturazione della cucina`}
+          referrerpolicy="no-referrer"
+        ></iframe>
+      </div>
+      <p class="text-xs text-gray-400 mt-2 text-right">
+        Coordinate: {city.lat.toFixed(4)}°N, {city.lng.toFixed(4)}°E — © <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener nofollow" class="underline hover:text-brand-500">OpenStreetMap</a>
+      </p>
+    </section>
+
+    {lc?.market_data && (
+      <section class="bg-gradient-to-r from-brand-50 to-brand-100 rounded-2xl border border-brand-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          📊 Barometro dei prezzi locali — {city.deptName} ({city.deptCode})
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.market_data} />
+      </section>
+    )}
+
+    <section>
+      <p class="text-sm text-gray-500 mb-4">
+        * I prezzi riportati di seguito sono stime medie rilevate sul territorio nazionale. A {city.name} ({city.region}) le tariffe reali possono variare in base alle finiture ed agli elettrodomestici scelti.
+      </p>
+      <PriceTable />
+    </section>
+
+    <!-- 🔧 Contractor Guide -->
+    {lc?.contractor_guide && (
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          🔍 Come scegliere l'impresa o l'artigiano a {city.name}
+        </h2>
+        <div class="text-gray-700 leading-relaxed text-sm" set:html={lc.contractor_guide} />
+      </section>
+    )}
+
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+      <h2 class="text-2xl font-bold text-gray-900 mb-6">
+        ⚙️ Fasi dei lavori per ristrutturare la cucina a {city.name}
+      </h2>
+      <div class="prose max-w-none text-gray-600 space-y-6">
+        <div>
+          <h3 class="text-lg font-bold text-gray-900 mb-2">Intervento completo, parziale o restyling?</h3>
+          <div class="grid sm:grid-cols-2 gap-4 mt-3">
+            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+              <h4 class="font-bold text-gray-900 text-sm">Restyling leggero o finiture</h4>
+              <p class="text-xs text-gray-600 mt-1">Intervento estetico ed economico. Include verniciatura o sostituzione ante, cambio del piano di lavoro, sostituzione lavello e tinteggiatura.</p>
+              <span class="text-xs text-accent-500 font-bold mt-2 block">A partire da 2.000€</span>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+              <h4 class="font-bold text-gray-900 text-sm">Ristrutturazione totale chiavi in mano</h4>
+              <p class="text-xs text-gray-600 mt-1">Intervento completo con rifacimento impianti (idrico, gas, elettrico), massetto, posa rivestimenti paraschizzi e montaggio arredi.</p>
+              <span class="text-xs text-accent-500 font-bold mt-2 block">A partire da 10.000€</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-gray-900 mb-2">Come si svolgono i lavori a {city.name}</h3>
+          <ol class="space-y-3 mt-3 list-decimal list-inside text-sm">
+            <li><strong>Sopralluogo e Rilievo</strong> — Misurazione dettagliata dello spazio della cucina ed identificazione della posizione degli scarichi e allacci gas.</li>
+            <li><strong>Computo e Progetto</strong> — Definizione del layout della cucina (lineare, ad angolo, a isola) e stesura del preventivo analitico delle lavorazioni.</li>
+            <li><strong>Pratica edilizia (CILA)</strong> — Deposito della CILA in Comune a {city.name} se si modificano gli impianti o si abbattono tramezzi per open space.</li>
+            <li><strong>Demolizioni e Smaltimento</strong> — Smantellamento dei vecchi arredi, rivestimenti paraschizzi, massetto ed eventuale rimozione vecchi tubi.</li>
+            <li><strong>Nuovi Impianti</strong> — Realizzazione a norma dell'impianto idraulico, elettrico e gas (secondo UNI 7129) con rilascio del certificato di conformità.</li>
+            <li><strong>Finiture e Montaggio</strong> — Posa del nuovo pavimento, rivestimento paraschizzi, tinteggiatura, installazione piano di lavoro, lavello e montaggio mobili.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⏱️ Timeline Local -->
+    {lc?.timeline_local && (
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          ⏱️ Tempistiche e pianificazione del cantiere cucina a {city.name}
+        </h2>
+        <div class="text-gray-700 leading-relaxed text-sm" set:html={lc.timeline_local} />
+      </section>
+    )}
+
+    <ProcessSteps />
+
+    <!-- ⚡ Energy Class Info -->
+    {lc?.energy_class_info && (
+      <section class="bg-green-50 rounded-2xl border border-green-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          ⚡ Consumi energetici ed elettrodomestici a {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.energy_class_info} />
+      </section>
+    )}
+
+    <!-- 🧱 Local Materials -->
+    {lc?.local_materials && (
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          🧱 Materiali per piani lavoro e paraschizzi a {city.name}
+        </h2>
+        <div class="text-gray-700 leading-relaxed text-sm" set:html={lc.local_materials} />
+      </section>
+    )}
+
+    <!-- 📋 Regulatory Info -->
+    {lc?.regulatory_info && (
+      <section class="bg-amber-50 rounded-2xl border border-amber-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          📋 Normative gas e sicurezza impianti a {city.name} ({city.deptCode})
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.regulatory_info} />
+      </section>
+    )}
+
+    <!-- 💧 Water Hardness -->
+    {lc?.water_hardness && (
+      <section class="bg-cyan-50 rounded-2xl border border-cyan-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          💧 Impatto del calcare su elettrodomestici e rubinetteria — {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.water_hardness} />
+      </section>
+    )}
+
+    <!-- 🏠 Housing Stats -->
+    {lc?.housing_stats && (
+      <section class="bg-purple-50 rounded-2xl border border-purple-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          🏠 patrimonio edilizio e layout cucine a {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.housing_stats} />
+      </section>
+    )}
+
+    <!-- 🔧 Technical Specs -->
+    {lc?.technical_specs && (
+      <section class="bg-gray-50 rounded-2xl border border-gray-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          🔧 Specifiche tecniche — Ristrutturazione cucina a {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.technical_specs} />
+      </section>
+    )}
+
+    <!-- ⚠️ Seismic Info (only for zones 1-2) -->
+    {lc?.seismic_info && (
+      <section class="bg-red-50 rounded-2xl border border-red-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          ⚠️ Adeguamento sismico e open space — {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.seismic_info} />
+      </section>
+    )}
+
+    <!-- FAQ with unique local FAQs + generic FAQs -->
+    <FAQ items={faqItems} cityName={city.name} />
+
+    {lc?.external_links && lc.external_links.length > 0 && (
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">🔗 Risorse utili e link istituzionali — {city.name}</h2>
+        <p class="text-sm text-gray-500 mb-4">Link istituzionali per consultare i regolamenti edilizi, le agevolazioni fiscali e i dati di mercato per il comune di {city.name}.</p>
+        <div class="grid sm:grid-cols-2 gap-3">
+          {lc.external_links.map((link) => (
+            <a href={link.url} target="_blank" rel="noopener nofollow sponsored" class="flex items-start gap-3 bg-gray-50 rounded-xl p-4 border border-gray-100 hover:border-brand-500 hover:shadow-sm transition-all group">
+              <span class="text-brand-500 mt-0.5">🏛️</span>
+              <div>
+                <span class="font-semibold text-gray-900 group-hover:text-brand-500 text-sm block transition-colors">{link.label}</span>
+                <span class="text-xs text-gray-500">{link.desc}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {lc?.internal_links && lc.internal_links.length > 0 && (
+      <section class="bg-brand-50 rounded-2xl border border-brand-100 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">📚 Guide correlate ed elenco provinciale</h2>
+        <div class="flex flex-wrap gap-2">
+          {lc.internal_links.map((link) => (
+            <a href={link.url} class="bg-white border border-brand-200 rounded-lg px-4 py-2 hover:border-brand-500 hover:shadow-sm transition-all text-sm font-medium text-gray-700 hover:text-brand-500">
+              → {link.label}
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">
+        📍 Preventivi ristrutturazione cucina vicino a {city.name}
+      </h2>
+      <p class="text-gray-500 text-sm mb-6">Il nostro network interviene anche nei comuni adiacenti a {city.name}</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {nearbyCities.map((nc) => (
+          <a href={`/ristrutturazione-cucina/${nc.slug}`} class="bg-white border border-gray-200 rounded-xl px-4 py-3 hover:border-brand-500 hover:shadow-md transition-all group text-center">
+            <span class="font-semibold text-gray-900 group-hover:text-brand-500 text-sm block">{nc.name}</span>
+            <span class="text-xs text-gray-400">{nc.zip} • {nc.deptName}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="pb-20 md:pb-0">
+      <div class="bg-gradient-to-r from-brand-700 to-brand-900 rounded-2xl p-8 text-center text-white">
+        <h2 class="text-xl md:text-2xl font-bold mb-3">
+          Richiedi fino a 4 preventivi gratuiti per la tua cucina a {city.name}
+        </h2>
+        <p class="text-gray-300 mb-5 text-sm">
+          Servizio 100% Gratuito • Senza alcun impegno • Imprese e artigiani locali nella tua zona
+        </p>
+        <a href="#devis-form" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-bold px-8 py-3.5 rounded-xl transition-all shadow-lg hover:scale-[1.02]">
+          Richiedi Preventivo Gratis →
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
